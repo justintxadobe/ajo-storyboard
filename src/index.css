@@ -1,0 +1,3 @@
+/* Base reset only — all visual styling lives in App.css */
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; }

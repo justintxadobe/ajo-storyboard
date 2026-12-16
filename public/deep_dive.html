@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Static page, no user input. Restrict framing + lock down sources. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'none'">
+    <link rel="icon" type="image/png" href="./favicon-ajo-v3.png">
+    <title>AEP + AJO Deep Dive — Follow-Up Agenda</title>
+    <style>
+        :root {
+            --coral: #ec5b43;
+            --coral-dk: #d8472f;
+            --ink: #23282f;
+            --muted: #62707f;
+            --line: #e2e5ee;
+            --card: #ffffff;
+            --bg: #eef0f6;
+            --chip: #f1f3f9;
+            --accent: #1473e6; /* Adobe blue for secondary accents */
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { background: var(--bg); }
+        body {
+            font-family: 'Source Sans 3', 'Adobe Clean', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            color: var(--ink);
+            line-height: 1.55;
+            -webkit-font-smoothing: antialiased;
+        }
+        a { color: inherit; }
+
+        /* ---------- hero ---------- */
+        .hero {
+            background:
+                radial-gradient(1200px 400px at 85% -10%, rgba(236,91,67,0.14), transparent 60%),
+                linear-gradient(180deg, #ffffff 0%, #f7f8fc 100%);
+            border-bottom: 1px solid var(--line);
+            padding: 40px 24px 34px;
+        }
+        .hero__inner { max-width: 1040px; margin: 0 auto; }
+        .eyebrow {
+            display: inline-flex; align-items: center; gap: 8px;
+            font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+            color: var(--coral-dk); background: rgba(236,91,67,0.10);
+            border: 1px solid rgba(236,91,67,0.22); padding: 5px 12px; border-radius: 999px;
+        }
+        .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--coral); }
+        .hero h1 { font-size: 34px; line-height: 1.12; font-weight: 800; margin: 16px 0 10px; letter-spacing: -0.01em; }
+        .hero h1 .accent { color: var(--coral); }
+        .hero p.lede { font-size: 17px; color: var(--muted); max-width: 720px; }
+        .hero__meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+        .metachip {
+            display: inline-flex; align-items: center; gap: 8px;
+            font-size: 13px; color: var(--ink); background: var(--card);
+            border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px;
+        }
+        .metachip b { font-weight: 700; }
+        .metachip .k { color: var(--muted); font-weight: 600; }
+
+        /* ---------- layout ---------- */
+        .wrap { max-width: 1040px; margin: 0 auto; padding: 34px 24px 64px; }
+
+        /* ---------- theme section ---------- */
+        .theme { margin-bottom: 40px; }
+        .theme__head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+        .theme__num {
+            flex: 0 0 auto; width: 40px; height: 40px; border-radius: 11px;
+            display: grid; place-items: center; font-weight: 800; font-size: 16px;
+            color: #fff; background: linear-gradient(135deg, var(--coral), var(--coral-dk));
+            box-shadow: 0 4px 14px rgba(236,91,67,0.32);
+        }
+        .theme__title { font-size: 21px; font-weight: 800; letter-spacing: -0.01em; }
+        .theme__desc { font-size: 13.5px; color: var(--muted); margin-top: 1px; }
+
+        .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+        .card {
+            background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+            padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 10px;
+            transition: box-shadow .18s ease, transform .18s ease, border-color .18s ease;
+        }
+        .card:hover { box-shadow: 0 10px 30px rgba(40,50,80,0.10); transform: translateY(-2px); border-color: #d7dce8; }
+        .card__top { display: flex; align-items: flex-start; gap: 11px; }
+        .card__icon {
+            flex: 0 0 auto; width: 34px; height: 34px; border-radius: 9px;
+            display: grid; place-items: center; background: var(--chip); font-size: 18px;
+            border: 1px solid var(--line);
+        }
+        .card h3 { font-size: 15.5px; font-weight: 700; line-height: 1.25; padding-top: 5px; }
+        .card p { font-size: 13.5px; color: var(--muted); }
+
+        /* supporting points */
+        .points { list-style: none; display: flex; flex-direction: column; gap: 7px; margin-top: 2px; }
+        .points li { position: relative; padding-left: 20px; font-size: 13px; color: var(--ink); line-height: 1.4; }
+        .points li::before {
+            content: ""; position: absolute; left: 3px; top: 7px; width: 7px; height: 7px;
+            border-radius: 2px; background: var(--coral); transform: rotate(45deg);
+        }
+        .points li b { font-weight: 700; }
+
+        .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+        .tag {
+            font-size: 11.5px; font-weight: 600; color: var(--accent);
+            background: rgba(20,115,230,0.09); border: 1px solid rgba(20,115,230,0.18);
+            border-radius: 6px; padding: 3px 8px;
+        }
+        .tag.coral { color: var(--coral-dk); background: rgba(236,91,67,0.09); border-color: rgba(236,91,67,0.20); }
+        .card.wide { grid-column: 1 / -1; }
+
+        /* ---------- footer ---------- */
+        .foot {
+            max-width: 1040px; margin: 0 auto; padding: 24px; border-top: 1px solid var(--line);
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+            font-size: 13px; color: var(--muted);
+        }
+        .foot .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--ink); }
+        .foot .brand img { width: 22px; height: 22px; }
+        .foot .note { max-width: 620px; }
+
+        @media (max-width: 720px) {
+            .cards { grid-template-columns: 1fr; }
+            .hero h1 { font-size: 27px; }
+            .hero p.lede { font-size: 15.5px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="hero">
+        <div class="hero__inner">
+            <span class="eyebrow"><span class="dot"></span> Adobe Journey Optimizer Demo &middot; Follow-Up</span>
+            <h1>Going deeper: <span class="accent">AEP &amp; AJO</span> for EM</h1>
+            <p class="lede">A working agenda for our next session. Building on the initial demo, these deep-dive
+            topics show how Adobe brings your data, identity, decisioning, content, and measurement together —
+            and how it fits the architecture and operating model you have today.</p>
+            <div class="hero__meta">
+                <span class="metachip"><span class="k">Focus</span> <b>Enterprise architecture &amp; activation</b></span>
+                <span class="metachip"><span class="k">Themes</span> <b>6</b></span>
+                <span class="metachip"><span class="k">Topics</span> <b>14</b></span>
+            </div>
+        </div>
+    </header>
+
+    <main class="wrap">
+
+        <!-- THEME 1 -->
+        <section class="theme">
+            <div class="theme__head">
+                <div class="theme__num">1</div>
+                <div>
+                    <div class="theme__title">Bringing your data into AEP</div>
+                    <div class="theme__desc">Beyond RTCDP — connecting the sources and architecture you run today.</div>
+                </div>
+            </div>
+            <div class="cards">
+                <article class="card">
+                    <div class="card__top">
+                        <div class="card__icon">🗄️</div>
+                        <h3>Data beyond RTCDP</h3>
+                    </div>
+                    <p>How Adobe handles data that lives outside Real-Time CDP today, and the paths for bringing
+                    additional sources into Adobe Experience Platform.</p>
+                    <ul class="points">
+                        <li><b>Source connectors</b> for cloud storage (S3, Azure Blob, GCS), databases, CRMs, and streaming endpoints (HTTP API, Kafka).</li>
+                        <li><b>Batch and streaming ingestion</b> side by side — from nightly files to sub-second events.</li>
+                        <li><b>Data Prep</b> maps incoming fields to a shared XDM schema at ingestion, so every source speaks the same language.</li>
+                        <li><b>Data Lake vs. Profile</b> — land everything in the lake, promote only what's needed to the real-time profile.</li>
+                    </ul>
+                    <div class="tags"><span class="tag">Data ingestion</span><span class="tag">Source connectors</span><span class="tag">XDM</span></div>
+                </article>
+                <article class="card">
+                    <div class="card__top">
+                        <div class="card__icon">⚡</div>
+                        <h3>Real-time activation with Teradata</h3>
+                    </div>
+                    <p>A deeper look at real-time activation and how Adobe works within EM's current
+                    Teradata-dependent architecture rather than replacing it.</p>
+                    <ul class="points">
+                        <li><b>Federated Audience Composition</b> queries the warehouse in place — build and enrich audiences without copying data out of Teradata.</li>
+                        <li><b>Hybrid pattern</b> — keep Teradata as system of record, use AEP as the activation and orchestration layer.</li>
+                        <li><b>Streaming + Edge</b> for the moments that truly need real time, batch federation for the rest.</li>
+                        <li><b>Less duplication</b> — reduce data movement, cost, and reconciliation overhead.</li>
+                    </ul>
+                    <div class="tags"><span class="tag coral">Real-time</span><span class="tag">Federated data</span><span class="tag">Edge</span></div>
+                </article>
+                <article class="card wide">
+                    <div class="card__top">
+                        <div class="card__icon">📊</div>
+                        <h3>Reservation, operational &amp; offline datasets</h3>
+                    </div>
+                    <p>Exploring reservation data, operational data, and offline datasets in greater detail —
+                    how they're modeled, ingested, and made available to profiles and journeys.</p>
+                    <ul class="points">
+                        <li><b>Model to fit the data</b> — reservations and operational records as time-series experience events, or as record/lookup datasets for reference data.</li>
+                        <li><b>Offline sources</b> land via scheduled batch files or warehouse federation on your cadence.</li>
+                        <li><b>Enrichment</b> — lookup datasets and computed attributes turn raw operational data into profile signals.</li>
+                        <li><b>Journey-ready</b> — events like a booking, cancellation, or stay can trigger or branch a journey.</li>
+                    </ul>
+                    <div class="tags"><span class="tag">Offline data</span><span class="tag">Operational data</span><span class="tag">Batch + streaming</span></div>
+                </article>
+            </div>
+        </section>
+
+        <!-- THEME 2 -->
+        <section class="theme">
+            <div class="theme__head">
+                <div class="theme__num">2</div>
+                <div>
+                    <div class="theme__title">Identity, profile &amp; governance</div>
+                    <div class="theme__desc">Stitching a trustworthy, well-governed customer profile.</div>
+                </div>
+            </div>
+            <div class="cards">
+                <article class="card">
+                    <div class="card__top">
+                        <div class="card__icon">🧩</div>
+                        <h3>Identity resolution &amp; profile stitching</h3>
+                    </div>
+                    <p>Walk through identity resolution, profile stitching, and how Adobe manages profile
+                    association and governance across sources.</p>
+                    <ul class="points">
+                        <li><b>Private identity graph</b> per sandbox, built by the Identity Service — never shared across customers.</li>
+                        <li><b>Namespaces</b> (CRM ID, email, loyalty ID, ECID) define identity types and how records link.</li>
+                        <li><b>Deterministic stitching</b> merges fragmented records into one addressable profile.</li>
+                        <li><b>Merge policies</b> decide precedence and which datasets contribute when values conflict.</li>
+                    </ul>
+                    <div class="tags"><span class="tag">Identity graph</span><span class="tag">Namespaces</span><span class="tag">Merge policies</span></div>
+                </article>
+                <article class="card">
+                    <div class="card__top">
+                        <div class="card__icon">🗃️</div>
+                        <h3>Retention &amp; historical data</h3>
+                    </div>
+                    <p>Profile retention, historical data storage, and how data volume and retention policies
+                    work in AEP.</p>
+                    <ul class="points">
+                        <li><b>Two tiers</b> — the Data Lake keeps raw history; the Profile Store holds the lean, actionable view.</li>
+                        <li><b>Configurable TTLs</b> on datasets and profile data control lookback vs. volume and cost.</li>
+                        <li><b>Data hygiene</b> APIs and Privacy Service handle record- and dataset-level deletion for GDPR/CCPA.</li>
+                        <li><b>Right-size the profile</b> — decide what stays hot for activation vs. what lives in the lake or warehouse.</li>
+                    </ul>
+                    <div class="tags"><span class="tag">Retention policy</span><span class="tag">Data volume</span><span class="tag">Privacy</span></div>
+                </article>
+            </div>
+        </section>
+
+        <!-- THEME 3 -->
+        <section class="theme">
+            <div class="theme__head">
+                <div class="theme__num">3</div>
+                <div>
+                    <div class="theme__title">Decisioning &amp; dynamic experiences</div>
+                    <div class="theme__desc">Experiences that react to the profile and the moment.</div>
+                </div>
+            </div>
+            <div class="cards">
+                <article class="card">
+                    <div class="card__top">
+                        <div class="card__icon">🎯</div>
+                        <h3>Dynamic decisioning</h3>
+                    </div>
+                    <p>How dynamic decisioning works using profile attributes, behavioral signals, and offer
+                    interactions to select the right experience.</p>
+                    <ul class="points">
+                        <li><b>Offer decisioning</b> — a catalog of offers with eligibility rules, priority, and capping/constraints.</li>
+                        <li><b>Signals that drive it</b> — profile attributes, computed attributes, and real-time context and behavior.</li>
+                        <li><b>Ranking</b> by business priority or AI to pick the single best offer per person.</li>
+                        <li><b>Reusable everywhere</b> — call the same decision from journeys, messages, web/app, or API.</li>
+                    </ul>
+                    <div class="tags"><span class="tag coral">Decisioning</span><span class="tag">Offers</span><span class="tag">Eligibility</span></div>
+                </article>
+                <article class="card">
+                    <div class="card__top">
+                        <div class="card__icon">🔀</div>
+                        <h3>Dynamic URLs, content &amp; splits</h3>
+                    </div>
+                    <p>Dynamic URLs, dynamic content, and decision splits that react to customer behavior and
+                    profile data in real time.</p>
+                    <ul class="points">
+                        <li><b>Personalization expressions</b> pull profile, context, and offer data into copy, images, and links.</li>
+                        <li><b>Dynamic URLs</b> carry profile parameters for personalized landing experiences.</li>
+                        <li><b>Condition &amp; decision-split nodes</b> branch journeys on attributes, events, or engagement.</li>
+                        <li><b>Evaluated at send/edge time</b> so each customer sees the current, correct variant.</li>
+                    </ul>
+                    <div class="tags"><span class="tag">Dynamic content</span><span class="tag">Decision splits</span><span class="tag">Personalization</span></div>
+                </article>
+            </div>
+        </section>
+
+        <!-- THEME 4 -->
+        <section class="theme">
+            <div class="theme__head">
+                <div class="theme__num">4</div>
+                <div>
+                    <div class="theme__title">Content, localization &amp; assets</div>
+                    <div class="theme__desc">Global content that stays compliant, on-brand, and on-message.</div>
+                </div>
+            </div>
+            <div class="cards">
+                <article class="card">
+                    <div class="card__top">
+                        <div class="card__icon">🌐</div>
+                        <h3>Localization &amp; regional content</h3>
+                    </div>
+                    <p>Support for complex localization, language variations, legal disclaimers, and regional
+                    content requirements.</p>
+                    <ul class="points">
+                        <li><b>Locale-aware variants</b> — hold multiple language versions within a single message.</li>
+                        <li><b>Conditional blocks</b> surface the right legal disclaimers and regional requirements per audience.</li>
+                        <li><b>Fallback handling</b> defines a default locale when a translation isn't present.</li>
+                        <li><b>Governance</b> keeps the right content mapped to the right region and brand.</li>
+                    </ul>
+                    <div class="tags"><span class="tag">Localization</span><span class="tag">Compliance</span><span class="tag">Disclaimers</span></div>
+                </article>
+                <article class="card">
+                    <div class="card__top">
+                        <div class="card__icon">🔤</div>
+                        <h3>Translation workflows</h3>
+                    </div>
+                    <p>How translation workflows integrate with EM's existing translation provider end to end.</p>
+                    <ul class="points">
+                        <li><b>Provider integration</b> — connect your current translation vendor into the content workflow.</li>
+                        <li><b>Human + machine</b> translation paths, with content export/import for review.</li>
+                        <li><b>Source and translated variants</b> managed together, not in separate silos.</li>
+                        <li><b>Repeatable</b> — bake translation into the campaign process instead of manual hand-offs.</li>
+                    </ul>
+                    <div class="tags"><span class="tag">Translation</span><span class="tag">Integrations</span><span class="tag">Workflow</span></div>
+                </article>
+                <article class="card wide">
+                    <div class="card__top">
+                        <div class="card__icon">🖼️</div>
+                        <h3>AJO + AEM Assets &amp; content fragments</h3>
+                    </div>
+                    <p>Deeper integration between AJO, AEM Assets, content fragments, and asset metadata —
+                    reusing governed content across channels and journeys.</p>
+                    <ul class="points">
+                        <li><b>Native AEM Assets access</b> — browse and place governed, approved assets directly in AJO.</li>
+                        <li><b>Content fragments</b> provide structured, reusable content blocks across messages.</li>
+                        <li><b>Asset metadata</b> drives selection, rights management, and consistency.</li>
+                        <li><b>One source of truth</b> for creative across email, push, web, and in-app.</li>
+                    </ul>
+                    <div class="tags"><span class="tag">AEM Assets</span><span class="tag">Content fragments</span><span class="tag">Metadata</span></div>
+                </article>
+            </div>
+        </section>
+
+        <!-- THEME 5 -->
+        <section class="theme">
+            <div class="theme__head">
+                <div class="theme__num">5</div>
+                <div>
+                    <div class="theme__title">Measurement, AI &amp; optimization</div>
+                    <div class="theme__desc">Closing the loop — reporting, testing, and intelligent improvement.</div>
+                </div>
+            </div>
+            <div class="cards">
+                <article class="card">
+                    <div class="card__top">
+                        <div class="card__icon">📈</div>
+                        <h3>Analytics &amp; CJA reporting</h3>
+                    </div>
+                    <p>How AJO integrates with Adobe Analytics and Customer Journey Analytics for reporting and
+                    measurement.</p>
+                    <ul class="points">
+                        <li><b>Built-in AJO reports</b> for delivery, opens, clicks, and conversions out of the box.</li>
+                        <li><b>CJA</b> analyzes cross-channel journeys on the same XDM data for a full-funnel view.</li>
+                        <li><b>Adobe Analytics data</b> can flow into CJA to unite web/app behavior with messaging.</li>
+                        <li><b>Attribution</b> across touchpoints to show what actually moved the outcome.</li>
+                    </ul>
+                    <div class="tags"><span class="tag">Analytics</span><span class="tag">CJA</span><span class="tag">Attribution</span></div>
+                </article>
+                <article class="card">
+                    <div class="card__top">
+                        <div class="card__icon">🧪</div>
+                        <h3>AJO &amp; Adobe Target</h3>
+                    </div>
+                    <p>How AJO and Adobe Target work together, and where responsibilities overlap or differ.</p>
+                    <ul class="points">
+                        <li><b>AJO</b> owns cross-channel orchestration, journeys, and outbound messaging.</li>
+                        <li><b>Target</b> owns on-site/in-app testing and optimization (A/B, MVT, Auto-Target).</li>
+                        <li><b>Shared profile</b> via AEP keeps both acting on the same customer view.</li>
+                        <li><b>Complementary, not redundant</b> — clear guidance on when to reach for each.</li>
+                    </ul>
+                    <div class="tags"><span class="tag">Adobe Target</span><span class="tag">Testing</span><span class="tag">Optimization</span></div>
+                </article>
+                <article class="card wide">
+                    <div class="card__top">
+                        <div class="card__icon">🤖</div>
+                        <h3>AI beyond audience creation</h3>
+                    </div>
+                    <p>AI capabilities beyond audience creation — including optimization, recommendations, and
+                    journey improvement suggestions.</p>
+                    <ul class="points">
+                        <li><b>Content acceleration</b> — generative assistance to draft and vary message content.</li>
+                        <li><b>Send-time &amp; frequency optimization</b> to reach each person at the right moment without fatigue.</li>
+                        <li><b>Offer &amp; journey optimization</b> — AI ranking and auto-optimization improve outcomes over time.</li>
+                        <li><b>Insights &amp; suggestions</b> surface what to change next in a journey.</li>
+                    </ul>
+                    <div class="tags"><span class="tag coral">AI</span><span class="tag">Optimization</span><span class="tag">Recommendations</span></div>
+                </article>
+            </div>
+        </section>
+
+        <!-- THEME 6 -->
+        <section class="theme">
+            <div class="theme__head">
+                <div class="theme__num">6</div>
+                <div>
+                    <div class="theme__title">Enterprise scale</div>
+                    <div class="theme__desc">One platform across brands and lines of business.</div>
+                </div>
+            </div>
+            <div class="cards">
+                <article class="card wide">
+                    <div class="card__top">
+                        <div class="card__icon">🏢</div>
+                        <h3>Multi-brand, multi-line-of-business</h3>
+                    </div>
+                    <p>How Adobe can support EM's multi-brand, multi-line-of-business operating model — with the
+                    separation, sharing, and governance each team needs.</p>
+                    <ul class="points">
+                        <li><b>Sandboxes</b> isolate brands and environments (dev/stage/prod) within one org.</li>
+                        <li><b>Roles &amp; permissions (RBAC)</b> plus folders/business units keep teams in their lane.</li>
+                        <li><b>Share what should be shared</b> — reusable data, audiences, and content where it makes sense; isolate the rest.</li>
+                        <li><b>Governance at scale</b> — data usage labels and access policies apply consistently across the org.</li>
+                    </ul>
+                    <div class="tags"><span class="tag">Multi-brand</span><span class="tag">Sandboxes</span><span class="tag">RBAC</span><span class="tag">Operating model</span></div>
+                </article>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="foot">
+        <span class="brand"><img src="./assets/adobe-logo.svg" alt="Adobe"> Adobe Experience Platform &amp; Journey Optimizer</span>
+        <span class="note">Prepared for EM &middot; Follow-up to the AJO demo. Talking points are directional and to be tailored to EM's environment.</span>
+    </footer>
+</body>
+</html>
