@@ -37,11 +37,18 @@ Pushing to `main` builds the site and publishes it to GitHub Pages (see `.github
 
 Use relative paths for anything in `public/`, such as `assets/x.png`. A leading `/` breaks the site, because it's served under `/ajo-storyboard/`.
 
+## Password and search engines
+
+- **Password:** the site shows a password screen before the app loads. Each browser stays unlocked after the first entry. To set or change the password, run `npm run set-password` from the project folder, then commit and push. This saves only a hash of the password in `src/site-password.js`, never the password itself. Changing it signs everyone out. There's no password during `npm run dev`.
+- **Not real security:** the repo is public, so anyone who finds it can read the code and images there. The password only keeps out casual visitors and anyone with a forwarded link.
+- **Search engines:** every page has a `noindex, nofollow` tag, so search engines are asked not to list it. The public GitHub repo itself can still show up in search results.
+
 ## Where things live
 
 - `src/diagram.js`: nodes, stages, links and narration. Edit content here.
 - `src/brand.js`: the brand config system, `DEFAULT_BRAND`, and the logic that applies a brand to nodes and stages.
 - `src/App.jsx`: renderers, the Admin screen and `BRAND_FIELDS`.
+- `src/Gate.jsx`, `src/site-password.js`, `scripts/set-password.mjs`: the password screen and its setup script.
 - `src/App.css`: all styles. Nodes use CSS opacity (`.node` hidden, `.is-visible` shown). Never set opacity inline on nodes.
 - `public/assets/`: images and icons.
 - `public/journey_agent.html`, `public/audience_agent.html`: the standalone chat-style example pages.
